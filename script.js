@@ -8,7 +8,7 @@ const highlightCards = document.querySelectorAll('.highlight-card');
 
 const setTheme = (theme) => {
   root.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
+  try { localStorage.setItem('theme', theme); } catch (err) { /* storage unavailable: theme still applies for this visit */ }
 };
 
 themeToggle?.addEventListener('click', () => {
@@ -19,29 +19,34 @@ themeToggle?.addEventListener('click', () => {
 navToggle?.addEventListener('click', () => {
   const expanded = navToggle.getAttribute('aria-expanded') === 'true';
   navToggle.setAttribute('aria-expanded', String(!expanded));
-  navMenu.classList.toggle('is-open');
+  navMenu?.classList.toggle('is-open');
 });
 
 document.querySelectorAll('.main-nav a').forEach((link) => {
   link.addEventListener('click', () => {
-    navMenu.classList.remove('is-open');
+    navMenu?.classList.remove('is-open');
     navToggle?.setAttribute('aria-expanded', 'false');
   });
 });
 
-const revealObserver = new IntersectionObserver((entries) => {
+const supportsObserver = 'IntersectionObserver' in window;
+
+const revealObserver = supportsObserver ? new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
     if (entry.isIntersecting) {
       entry.target.classList.add('is-visible');
       revealObserver.unobserve(entry.target);
     }
   });
-}, { threshold: 0.14 });
+}, { threshold: 0.14 }) : null;
 
-document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+document.querySelectorAll('.reveal').forEach((el) => {
+  if (revealObserver) revealObserver.observe(el);
+  else el.classList.add('is-visible');
+});
 
 const counters = document.querySelectorAll('.counter');
-const counterObserver = new IntersectionObserver((entries) => {
+const counterObserver = supportsObserver ? new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
     if (!entry.isIntersecting) return;
     const el = entry.target;
@@ -60,9 +65,10 @@ const counterObserver = new IntersectionObserver((entries) => {
     requestAnimationFrame(animate);
     counterObserver.unobserve(el);
   });
-}, { threshold: 0.5 });
+}, { threshold: 0.5 }) : null;
 
-counters.forEach((counter) => counterObserver.observe(counter));
+// Final values are already in the HTML; the count-up is an enhancement only.
+if (counterObserver) counters.forEach((counter) => counterObserver.observe(counter));
 
 filterButtons.forEach((button) => {
   button.addEventListener('click', () => {
@@ -79,6 +85,7 @@ filterButtons.forEach((button) => {
 });
 
 window.addEventListener('scroll', () => {
+  if (!backToTop) return;
   if (window.scrollY > 500) backToTop.classList.add('visible');
   else backToTop.classList.remove('visible');
 });
@@ -94,11 +101,13 @@ const popupOverlay = document.getElementById('popupOverlay');
 const popupClose = document.getElementById('popupClose');
 
 const openPopup = () => {
+  if (!popupOverlay) return;
   popupOverlay.hidden = false;
   requestAnimationFrame(() => popupOverlay.classList.add('is-visible'));
 };
 
 const closePopup = () => {
+  if (!popupOverlay) return;
   popupOverlay.classList.remove('is-visible');
   setTimeout(() => { popupOverlay.hidden = true; }, 200);
 };
@@ -108,7 +117,7 @@ popupOverlay?.addEventListener('click', (e) => {
   if (e.target === popupOverlay) closePopup();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !popupOverlay.hidden) closePopup();
+  if (e.key === 'Escape' && popupOverlay && !popupOverlay.hidden) closePopup();
 });
 
 contactForm?.addEventListener('submit', async (e) => {
