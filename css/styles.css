@@ -445,3 +445,6 @@ html[data-theme="dark"] .filter-btn.active { background: var(--slate); border-co
   html { scroll-behavior: auto; }
   .reveal, .back-to-top, .button, .main-nav a::after { transition: none; }
 }
+
+.sub-heading { font-family: var(--serif); font-size: 1.25rem; margin: 36px 0 16px; }
+.pub-card .pub-title { font-family: var(--serif); font-size: 1.15rem; margin: 0 0 8px; }
